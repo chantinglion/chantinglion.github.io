@@ -6,6 +6,10 @@
   <title>Nam-Myoho-Renge-Kyo Chanting Tool</title>
   <meta name="description" content="Tired of chanting Nam-Myoho-Renge-Kyo alone? This tool works like a metronome, helping you stay focused and maintain a steady rhythm. Even when muted, visual flashing signals keep you in time. It’s ideal for virtual group chanting sessions (e.g., on Zoom) of Soka Gakkai members, allowing participants to remain synchronized.">
   <meta name="robots" content="index, follow">
+
+  <script data-goatcounter="https://chantinglion.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
+
   <style>
     * { -webkit-tap-highlight-color: transparent; }
     body, html {
@@ -19,17 +23,17 @@
     #chant-container {
       width: 100%; display: flex; justify-content: center; align-items: center;
       flex-wrap: wrap; font-family: 'Arial', sans-serif; font-weight: bold;
-      font-size: clamp(2.5rem, 8vw, 8rem); text-align: center; 
+      font-size: clamp(2.5rem, 8vw, 8rem); text-align: center;
       padding: 0 15px; box-sizing: border-box;
     }
     .syllable { color: #ffcc00; padding: 5px 8px; display: inline-block; transition: background-color 0.05s; }
-    .syllable.active { background-color: #4a8fe7; border-radius: 8px; } 
+    .syllable.active { background-color: #4a8fe7; border-radius: 8px; }
     body.flash { background-color: #ffffff !important; }
     body.flash .syllable { color: black !important; }
-    
+
     #stopwatch { font-family: 'Arial', sans-serif; font-size: 1.4rem; color: #aaaaaa; margin-top: 15px; letter-spacing: 2px; }
     #daimoku-display { font-family: 'Arial', sans-serif; font-size: 1.2rem; color: #888888; margin-top: 8px; }
-    
+
     #controls {
       margin-top: 20px; margin-bottom: 20px;
       display: flex; gap: 8px;
@@ -37,41 +41,41 @@
       background-color: rgba(255, 255, 255, 0.1); padding: 10px 12px; border-radius: 12px;
       justify-content: center; flex-wrap: wrap; max-width: 95vw;
     }
-    .control-group { display: flex; gap: 5px; align-items: center; } 
-    
-    button { 
-      color: white; font-family: sans-serif; 
+    .control-group { display: flex; gap: 5px; align-items: center; }
+
+    button {
+      color: white; font-family: sans-serif;
       font-size: 1rem;
       min-width: 34px;
       min-height: 34px;
-      border: 1px solid #555; border-radius: 6px; background-color: rgba(255, 255, 255, 0.15); 
+      border: 1px solid #555; border-radius: 6px; background-color: rgba(255, 255, 255, 0.15);
       cursor: pointer; display: flex; align-items: center; justify-content: center;
       user-select: none; -webkit-user-select: none; transition: 0.2s;
       padding: 0;
     }
-    
+
     button:disabled { opacity: 0.3; cursor: not-allowed; }
     button.toggled { opacity: 0.3; }
-    
-    input[type="number"] { 
-      color: white; 
-      background: rgba(255, 255, 255, 0.1); 
-      border: 1px solid #555; 
-      width: 44px; 
-      height: 30px; 
-      text-align: center; 
-      font-size: 1rem; 
+
+    input[type="number"] {
+      color: white;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid #555;
+      width: 44px;
+      height: 30px;
+      text-align: center;
+      font-size: 1rem;
       border-radius: 4px;
-      user-select: auto; 
+      user-select: auto;
       -webkit-user-select: auto;
-      
+
       /* Force vertical centering */
-      padding: 0; 
-      box-sizing: border-box; 
-      line-height: 28px; 
-      
+      padding: 0;
+      box-sizing: border-box;
+      line-height: 28px;
+
       /* Hide arrows in Firefox */
-      -moz-appearance: textfield; 
+      -moz-appearance: textfield;
     }
 
     /* Hide arrows in Webkit (Chrome, Safari, etc.) */
@@ -100,8 +104,6 @@
     }
   </style>
 </head>
-<script data-goatcounter="https://chantinglion.goatcounter.com/count"
-        async src="//gc.zgo.at/count.js"></script>
 <body>
 
   <div id="chant-container">
@@ -122,7 +124,7 @@
       <button id="pauseBtn" title="Pause" aria-label="Pause" disabled>⏸</button>
       <button id="stopBtn" title="Stop" aria-label="Stop">⏹</button>
     </div>
-    
+
     <div class="control-group">
       <button id="muteSyllablesBtn" title="Mute syllables" aria-label="Mute syllables">
         <svg width="16" height="16" fill="#ffcc00" viewBox="0 0 16 16">
@@ -135,12 +137,12 @@
     </div>
 
     <div class="control-group">
-      <button id="bpmMinus" aria-label="Decrease bpm" style= "font-size: 18px;">–</button>
+      <button id="bpmMinus" aria-label="Decrease bpm" style="font-size: 18px;">–</button>
       <input type="number" id="bpmInput" aria-label="bpm Input" value="54" min="1" max="80">
-      <button id="bpmPlus" aria-label="Increase bpm" style= "font-size: 19px;">+</button>
+      <button id="bpmPlus" aria-label="Increase bpm" style="font-size: 19px;">+</button>
     </div>
     <div class="control-group">
-      <span id="muteAllBtn" role="button" aria-label="Mute all" style="color:#888; font-size: 1.2rem;" title="Mute all">🔊</span>
+      <span id="muteAllBtn" role="button" tabindex="0" aria-label="Mute all" style="color:#888; font-size: 1.2rem;" title="Mute all">🔊</span>
       <input type="range" id="volumeSlider" aria-label="Volume" min="0" max="100" value="100">
     </div>
     <div class="control-group">
@@ -151,8 +153,18 @@
   <a id="privacy-link" href="https://github.com/chantinglion/chantinglion.github.io/blob/main/README.md" target="_blank" rel="noopener noreferrer">Privacy Notice</a>
 
   <script>
-    const FLASH_DELAY_MS = 20; 
+  (function () {
+    'use strict';
 
+    /* ---------------- CONFIG ---------------- */
+    const MIN_BPM = 1, MAX_BPM = 80, DEFAULT_BPM = 54;
+    const SCHEDULE_AHEAD = 0.75;   // s of audio scheduled in advance (dropout safety)
+    const TICK_MS = 100;           // scheduler tick, driven by a Web Worker
+    const MAX_NOTES_PER_TICK = 64; // hard cap, prevents note bursts
+    const FLASH_MS = 80;
+    const RAMP = 0.03;             // click-free gain ramp time
+
+    /* ---------------- DOM ---------------- */
     const syllables = document.querySelectorAll('.syllable');
     const playBtn = document.getElementById('playBtn');
     const pauseBtn = document.getElementById('pauseBtn');
@@ -170,265 +182,355 @@
     const muteAllBtn = document.getElementById('muteAllBtn');
     const body = document.body;
 
-    let isSyllablesMuted = false;
-    let isBellMuted = false;
-    let isAnimDisabled = false;
-    let isGlobalMuted = false;
+    /* ---------------- STATE ---------------- */
+    let isSyllablesMuted = false, isBellMuted = false, isAnimDisabled = false, isGlobalMuted = false;
+    let isPlaying = false, isPaused = false;
 
-    let isPlaying = false, isPaused = false, audioCtx = null;
-    let startTime = 0, elapsedTime = 0, stopwatchInterval = null;
+    let audioCtx = null, masterGain = null, limiter = null, syllableBus = null, bellBus = null;
+    let activeVoices = [];
+
+    let nextNoteTime = 0, currentIndex = 0, currentDaimoku = 0, uiDaimokuCount = 0;
+    let uiQueue = [], uiAnimFrame = null, lastActive = null, flashTimer = null;
+    let schedulerWorker = null, schedulerTimer = null, stopwatchTimer = null;
+    let ctxPlayStart = 0, elapsedSec = 0;
     let wakeLock = null;
 
-    let currentIndex = 0;
-    let currentDaimoku = 0;
-    let uiDaimokuCount = 0;
-    let nextNoteTime = 0.0;
-    let schedulerTimer = null;
-    let uiAnimFrame = null;
-    let uiQueue = [];
+    const clampBpm = v => {
+      const n = parseInt(v, 10);
+      return isNaN(n) ? DEFAULT_BPM : Math.min(MAX_BPM, Math.max(MIN_BPM, n));
+    };
 
+    /* ---------------- FULLSCREEN ---------------- */
     fullscreenBtn.onclick = () => {
       if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-        const docElm = document.documentElement;
-        if (docElm.requestFullscreen) docElm.requestFullscreen();
-        else if (docElm.webkitRequestFullscreen) docElm.webkitRequestFullscreen();
+        const el = document.documentElement;
+        if (el.requestFullscreen) el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
       } else {
         if (document.exitFullscreen) document.exitFullscreen();
         else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
       }
     };
-    
     const updateFullscreenIcon = () => {
       fullscreenBtn.textContent = (document.fullscreenElement || document.webkitFullscreenElement) ? '⇲' : '⇱';
-    };    
-    ['fullscreenchange', 'webkitfullscreenchange'].forEach(evt => 
-      document.addEventListener(evt, updateFullscreenIcon)
-    );
+    };
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(e => document.addEventListener(e, updateFullscreenIcon));
 
-    // --- WAKE LOCK LOGIC ---
+    /* ---------------- WAKE LOCK ---------------- */
     async function requestWakeLock() {
-      if (document.hidden) return;
-      try { 
-        if ('wakeLock' in navigator) {
-          wakeLock = await navigator.wakeLock.request('screen'); 
-        }
-      } catch (err) {
-        console.error('Wake Lock could not be requested:', err);
-      }
+      if (document.hidden || !('wakeLock' in navigator)) return;
+      try {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      } catch (e) { wakeLock = null; }
     }
-    
     function releaseWakeLock() {
-      if (wakeLock !== null) {
-        wakeLock.release().then(() => wakeLock = null);
-      }
+      if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
     }
 
-    document.addEventListener('visibilitychange', async () => {
-      if (document.visibilityState === 'visible' && isPlaying) {
-        await requestWakeLock();
-      }
-    });
-    // ------------------------------------
+    /* ---------------- AUDIO GRAPH ----------------
+       osc -> voice envelope -> syllableBus / bellBus -> masterGain -> limiter -> out
+       Buses allow instant, click-free mute/volume changes without
+       touching already scheduled notes.                              */
+    function initAudio() {
+      if (audioCtx) return;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      // 'playback' = larger hardware buffer => far fewer glitches than 'interactive'
+      audioCtx = new Ctx({ latencyHint: 'playback' });
 
-    function initAudio() { 
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' });
+      limiter = audioCtx.createDynamicsCompressor();
+      limiter.threshold.value = -3;
+      limiter.knee.value = 0;
+      limiter.ratio.value = 20;
+      limiter.attack.value = 0.003;
+      limiter.release.value = 0.15;
+      limiter.connect(audioCtx.destination);
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = isGlobalMuted ? 0 : volumeSlider.value / 100;
+      masterGain.connect(limiter);
+
+      syllableBus = audioCtx.createGain();
+      syllableBus.gain.value = isSyllablesMuted ? 0 : 1;
+      syllableBus.connect(masterGain);
+
+      bellBus = audioCtx.createGain();
+      bellBus.gain.value = isBellMuted ? 0 : 1;
+      bellBus.connect(masterGain);
+
+      audioCtx.onstatechange = () => {
+        if (isPlaying && audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+      };
     }
 
-    const syllableFreqs = [220.00, 392.00, 261.63, 293.66, 261.63, 246.94];
+    function rampParam(param, target) {
+      const t = audioCtx.currentTime;
+      if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(t);
+      else if (param.webkitCancelAndHoldAtTime) param.webkitCancelAndHoldAtTime(t);
+      else { param.cancelScheduledValues(t); param.setValueAtTime(param.value, t); }
+      param.linearRampToValueAtTime(target, t + RAMP);
+    }
 
-    function playSyllableTone(index, durationMs, exactStartTime) {
+    function updateMix() {
       if (!audioCtx) return;
-      
-      const vol = isGlobalMuted ? 0 : volumeSlider.value / 100;
-      if (vol === 0) return;
+      rampParam(masterGain.gain, isGlobalMuted ? 0 : volumeSlider.value / 100);
+      rampParam(syllableBus.gain, isSyllablesMuted ? 0 : 1);
+      rampParam(bellBus.gain, isBellMuted ? 0 : 1);
+    }
 
-      const freq = syllableFreqs[index];
-      const duration = (durationMs / 1000) * 0.95; 
-      
-      const now = exactStartTime;
-      const fadeOutTime = Math.max(now + duration - 0.01, now); 
-      
-      const attack = 0.02; 
+    /* Monotone, always-reaches-zero envelope: no invalid exponential ramps,
+       no discontinuities => no clicks, even at extreme bpm or low volume. */
+    function makeVoice(type, freq, peak, bus, t0, dur, decayTo) {
+      const osc = audioCtx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
 
-      if (!isSyllablesMuted) {
-        const osc1 = audioCtx.createOscillator(); osc1.type = 'sine'; osc1.frequency.value = freq;
-        const osc2 = audioCtx.createOscillator(); osc2.type = 'sine'; osc2.frequency.value = freq * 2;
-        const osc3 = audioCtx.createOscillator(); osc3.type = 'sine'; osc3.frequency.value = freq * 0.667;
+      const g = audioCtx.createGain();
+      const p = g.gain;
+      const attack = Math.min(0.012, dur * 0.2);
+      const release = Math.min(0.05, dur * 0.4);
+      const holdEnd = Math.max(t0 + attack, t0 + dur - release);
 
-        const gain = audioCtx.createGain();
-        gain.gain.setValueAtTime(0, now);
-        gain.gain.linearRampToValueAtTime(vol * 0.25, now + attack);
-        gain.gain.exponentialRampToValueAtTime(0.001, fadeOutTime);
-        gain.gain.linearRampToValueAtTime(0, now + duration);
+      p.setValueAtTime(0, t0);
+      p.linearRampToValueAtTime(peak, t0 + attack);
+      if (typeof decayTo === 'number') p.linearRampToValueAtTime(peak * decayTo, holdEnd);
+      else p.setValueAtTime(peak, holdEnd);
+      p.linearRampToValueAtTime(0, t0 + dur);
 
-        const gain2 = audioCtx.createGain();
-        gain2.gain.setValueAtTime(0, now);
-        gain2.gain.linearRampToValueAtTime(vol * 0.05, now + attack);
-        gain2.gain.exponentialRampToValueAtTime(0.001, fadeOutTime);
-        gain2.gain.linearRampToValueAtTime(0, now + duration);
+      osc.connect(g).connect(bus);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.01);
 
-        const gain3 = audioCtx.createGain();
-        gain3.gain.setValueAtTime(0, now);
-        gain3.gain.linearRampToValueAtTime(vol * 0.08, now + attack);
-        gain3.gain.exponentialRampToValueAtTime(0.001, fadeOutTime);
-        gain3.gain.linearRampToValueAtTime(0, now + duration);
+      const voice = { osc: osc, gain: g };
+      activeVoices.push(voice);
+      osc.onended = () => {                     // prevents an ever-growing node graph
+        try { osc.disconnect(); g.disconnect(); } catch (e) {}
+        const i = activeVoices.indexOf(voice);
+        if (i > -1) activeVoices.splice(i, 1);
+      };
+    }
 
-        osc1.connect(gain).connect(audioCtx.destination);
-        osc2.connect(gain2).connect(audioCtx.destination);
-        osc3.connect(gain3).connect(audioCtx.destination);
+    // Peak sum stays below 1.0 (0.22 + 0.05 + 0.07 + 0.45) -> no clipping
+    const SYLLABLE_FREQS = [220.00, 392.00, 261.63, 293.66, 261.63, 246.94];
 
-        osc1.start(now); osc2.start(now); osc3.start(now);
-        osc1.stop(now + duration); osc2.stop(now + duration); osc3.stop(now + duration);
+    function scheduleNote(index, durSec, t0) {
+      const dur = durSec * 0.95;
+      const f = SYLLABLE_FREQS[index];
+      makeVoice('sine', f, 0.22, syllableBus, t0, dur);
+      makeVoice('sine', f * 2, 0.05, syllableBus, t0, dur);
+      makeVoice('sine', f * 0.667, 0.07, syllableBus, t0, dur);
+      if (index === 1) makeVoice('triangle', 196, 0.45, bellBus, t0, dur, 0.15);
+    }
+
+    function stopAllVoices() {
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime;
+      activeVoices.slice().forEach(v => {
+        try {
+          const p = v.gain.gain;
+          if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t);
+          else if (p.webkitCancelAndHoldAtTime) p.webkitCancelAndHoldAtTime(t);
+          else { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); }
+          p.linearRampToValueAtTime(0, t + 0.02);   // fade instead of hard cut
+          v.osc.stop(t + 0.03);
+        } catch (e) {}
+      });
+    }
+
+    /* ---------------- SCHEDULER CLOCK (Web Worker) ----------------
+       Worker timers are not throttled like window timers in background
+       tabs -> the main cause of dropouts is gone.                    */
+    function startSchedulerClock() {
+      if (!schedulerWorker && window.Worker) {
+        try {
+          const src = "var id=null;onmessage=function(e){var d=e.data;" +
+                      "if(d&&d.cmd==='start'){clearInterval(id);id=setInterval(function(){postMessage(0);},d.interval);}" +
+                      "else if(d&&d.cmd==='stop'){clearInterval(id);id=null;}};";
+          const url = URL.createObjectURL(new Blob([src], { type: 'application/javascript' }));
+          schedulerWorker = new Worker(url);
+          URL.revokeObjectURL(url);
+          schedulerWorker.onmessage = scheduler;
+        } catch (e) { schedulerWorker = null; }
       }
-
-      if (index === 1 && !isBellMuted) {
-        const bell = audioCtx.createOscillator(); bell.type = 'triangle'; bell.frequency.value = 196;
-        const bellGain = audioCtx.createGain();
-        bellGain.gain.setValueAtTime(0, now);
-        bellGain.gain.linearRampToValueAtTime(vol * 0.8, now + attack);
-        bellGain.gain.exponentialRampToValueAtTime(0.001, fadeOutTime);
-        bellGain.gain.linearRampToValueAtTime(0, now + duration); 
-        bell.connect(bellGain).connect(audioCtx.destination);
-        bell.start(now);
-        bell.stop(now + duration); 
-      }
+      if (schedulerWorker) schedulerWorker.postMessage({ cmd: 'start', interval: TICK_MS });
+      else if (!schedulerTimer) schedulerTimer = setInterval(scheduler, TICK_MS);
+    }
+    function stopSchedulerClock() {
+      if (schedulerWorker) schedulerWorker.postMessage({ cmd: 'stop' });
+      if (schedulerTimer) { clearInterval(schedulerTimer); schedulerTimer = null; }
     }
 
     function scheduler() {
-      if (!isPlaying) return;
-      
-      while (nextNoteTime < audioCtx.currentTime + 0.15) {
-        const bpm = Math.min(80, Math.max(1, parseInt(bpmInput.value) || 54));
-        const durSec = 60 / bpm / syllables.length;
-        
-        playSyllableTone(currentIndex, durSec * 1000, nextNoteTime);
+      if (!isPlaying || !audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+
+      const now = audioCtx.currentTime;
+      // If the clock was frozen (background tab, device sleep), resync instead of
+      // dumping a pile of overlapping notes (which sounded like crackling).
+      if (nextNoteTime < now + 0.02) nextNoteTime = now + 0.06;
+
+      let n = 0;
+      while (nextNoteTime < now + SCHEDULE_AHEAD && n < MAX_NOTES_PER_TICK) {
+        const durSec = 60 / clampBpm(bpmInput.value) / syllables.length;
+        scheduleNote(currentIndex, durSec, nextNoteTime);
         uiQueue.push({ index: currentIndex, count: currentDaimoku, time: nextNoteTime });
-        
         nextNoteTime += durSec;
         currentIndex = (currentIndex + 1) % syllables.length;
         if (currentIndex === 0) currentDaimoku++;
+        n++;
       }
-      schedulerTimer = setTimeout(scheduler, 25);
+    }
+
+    /* ---------------- UI SYNC ---------------- */
+    function outputLatency() {
+      if (!audioCtx) return 0;
+      if (typeof audioCtx.outputLatency === 'number' && audioCtx.outputLatency > 0) return audioCtx.outputLatency;
+      return audioCtx.baseLatency || 0;
     }
 
     function updateUI() {
       if (!isPlaying) return;
-      const currentTime = audioCtx.currentTime;
-      
-      while (uiQueue.length > 0 && uiQueue[0].time <= currentTime) {
-        const note = uiQueue.shift();
-        
-        if (!isAnimDisabled) {
-            syllables.forEach(s => s.classList.remove('active'));
-            syllables[note.index].classList.add('active');
-        }
-        
-        if (note.count > uiDaimokuCount) {
-          uiDaimokuCount = note.count;
-          daimokuDisplay.textContent = `Daimoku: ${uiDaimokuCount}`;
-        }
+      const audibleNow = audioCtx.currentTime - outputLatency();
 
-        if (note.index === 1 && !isAnimDisabled) {
-          setTimeout(() => {
-            body.classList.add('flash'); 
-            setTimeout(() => body.classList.remove('flash'), 80);
-          }, FLASH_DELAY_MS);
+      let due = null;
+      while (uiQueue.length && uiQueue[0].time <= audibleNow) due = uiQueue.shift(); // only latest
+
+      if (due) {
+        if (!isAnimDisabled) {
+          if (lastActive) lastActive.classList.remove('active');
+          lastActive = syllables[due.index];
+          lastActive.classList.add('active');
+        }
+        if (due.count + 1 > uiDaimokuCount) {
+          uiDaimokuCount = due.count;
+          daimokuDisplay.textContent = 'Daimoku: ' + uiDaimokuCount;
+        }
+        if (due.index === 1 && !isAnimDisabled) {
+          body.classList.add('flash');
+          clearTimeout(flashTimer);
+          flashTimer = setTimeout(() => body.classList.remove('flash'), FLASH_MS);
         }
       }
       uiAnimFrame = requestAnimationFrame(updateUI);
     }
 
-    playBtn.onclick = () => {
-      initAudio();
-      
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
-      
-      requestWakeLock();
-      if (!isPlaying) {
-        isPlaying = true; startTime = performance.now();
-        if (!isPaused) { 
-          currentIndex = 0; currentDaimoku = 0; uiDaimokuCount = 0; elapsedTime = 0; uiQueue = []; 
-        }
-        isPaused = false; 
-        
-        nextNoteTime = audioCtx.currentTime + 0.1;
-        
-        scheduler();
-        updateUI();
+    /* ---------------- STOPWATCH (audio clock = drift free) ---------------- */
+    function renderStopwatch() {
+      const total = elapsedSec + (isPlaying && audioCtx ? audioCtx.currentTime - ctxPlayStart : 0);
+      const secs = Math.max(0, Math.floor(total));
+      const s = secs % 60, m = Math.floor(secs / 60) % 60, h = Math.floor(secs / 3600);
+      stopwatchDisplay.textContent =
+        String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
 
-        if (!stopwatchInterval) stopwatchInterval = setInterval(() => {
-          const totalMs = elapsedTime + (performance.now() - startTime);
-          const s = Math.floor(totalMs / 1000) % 60, m = Math.floor(totalMs / 60000) % 60, h = Math.floor(totalMs / 3600000);
-          stopwatchDisplay.textContent = `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
-        }, 1000);
+    /* ---------------- TRANSPORT ---------------- */
+    playBtn.onclick = async () => {
+      initAudio();
+      if (audioCtx.state !== 'running') { try { await audioCtx.resume(); } catch (e) {} }
+      if (isPlaying) return;
+
+      isPlaying = true;
+      if (!isPaused) {
+        currentIndex = 0; currentDaimoku = 0; uiDaimokuCount = 0; elapsedSec = 0;
+        daimokuDisplay.textContent = 'Daimoku: 0';
       }
+      isPaused = false;
+      uiQueue = [];
+      updateMix();
+
+      ctxPlayStart = audioCtx.currentTime;
+      nextNoteTime = audioCtx.currentTime + 0.12;   // small pre-roll
+
+      startSchedulerClock();
+      scheduler();
+      cancelAnimationFrame(uiAnimFrame);
+      uiAnimFrame = requestAnimationFrame(updateUI);
+      if (!stopwatchTimer) stopwatchTimer = setInterval(renderStopwatch, 200);
+
+      requestWakeLock();
       playBtn.disabled = true; pauseBtn.disabled = false;
     };
 
-    pauseBtn.onclick = () => {
-      isPlaying = false; isPaused = true; 
+    function halt() {
+      stopSchedulerClock();
+      cancelAnimationFrame(uiAnimFrame); uiAnimFrame = null;
+      clearInterval(stopwatchTimer); stopwatchTimer = null;
+      clearTimeout(flashTimer);
+      stopAllVoices();
+      uiQueue = [];
+      body.classList.remove('flash');
       releaseWakeLock();
-      elapsedTime += (performance.now() - startTime);
-      clearTimeout(schedulerTimer); cancelAnimationFrame(uiAnimFrame);
-      clearInterval(stopwatchInterval); stopwatchInterval = null; 
-      uiQueue = []; 
+    }
+
+    pauseBtn.onclick = () => {
+      if (!isPlaying) return;
+      elapsedSec += audioCtx.currentTime - ctxPlayStart;
+      isPlaying = false; isPaused = true;
+      halt();
+      renderStopwatch();
       playBtn.disabled = false; pauseBtn.disabled = true;
     };
 
     stopBtn.onclick = () => {
-      isPlaying = false; isPaused = false; 
-      releaseWakeLock();
-      clearTimeout(schedulerTimer); cancelAnimationFrame(uiAnimFrame);
-      clearInterval(stopwatchInterval); stopwatchInterval = null; 
-      elapsedTime = 0; currentIndex = 0; currentDaimoku = 0; uiDaimokuCount = 0; uiQueue = [];
-      stopwatchDisplay.textContent = "00:00:00"; daimokuDisplay.textContent = "Daimoku: 0";
-      body.classList.remove('flash'); syllables.forEach(s => s.classList.remove('active'));
+      isPlaying = false; isPaused = false;
+      halt();
+      elapsedSec = 0; currentIndex = 0; currentDaimoku = 0; uiDaimokuCount = 0;
+      stopwatchDisplay.textContent = '00:00:00';
+      daimokuDisplay.textContent = 'Daimoku: 0';
+      if (lastActive) { lastActive.classList.remove('active'); lastActive = null; }
+      syllables.forEach(s => s.classList.remove('active'));
       playBtn.disabled = false; pauseBtn.disabled = true;
     };
 
-    bpmMinusBtn.onclick = () => bpmInput.value = Math.max(1, parseInt(bpmInput.value) - 1);
-    bpmPlusBtn.onclick = () => bpmInput.value = Math.min(80, parseInt(bpmInput.value) + 1);
-    
-    bpmInput.onchange = () => {
-        let val = parseInt(bpmInput.value);
-        if (isNaN(val) || val < 1) bpmInput.value = 1;
-        if (val > 80) bpmInput.value = 80;
-    };
+    document.addEventListener('visibilitychange', async () => {
+      if (document.visibilityState === 'visible' && isPlaying) {
+        if (audioCtx && audioCtx.state !== 'running') { try { await audioCtx.resume(); } catch (e) {} }
+        await requestWakeLock();
+      }
+    });
 
-    muteSyllablesBtn.onclick = function() {
-        isSyllablesMuted = !isSyllablesMuted;
-        this.classList.toggle('toggled', isSyllablesMuted);
-    };
+    /* ---------------- CONTROLS ---------------- */
+    bpmMinusBtn.onclick = () => { bpmInput.value = clampBpm(clampBpm(bpmInput.value) - 1); };
+    bpmPlusBtn.onclick = () => { bpmInput.value = clampBpm(clampBpm(bpmInput.value) + 1); };
+    bpmInput.onchange = () => { bpmInput.value = clampBpm(bpmInput.value); };
 
-    muteBellBtn.onclick = function() {
-        isBellMuted = !isBellMuted;
-        this.classList.toggle('toggled', isBellMuted);
+    muteSyllablesBtn.onclick = function () {
+      isSyllablesMuted = !isSyllablesMuted;
+      this.classList.toggle('toggled', isSyllablesMuted);
+      updateMix();
     };
-
-    toggleAnimBtn.onclick = function() {
-        isAnimDisabled = !isAnimDisabled;
-        this.classList.toggle('toggled', isAnimDisabled);
-        
-        if (isAnimDisabled) {
-            syllables.forEach(s => s.classList.remove('active'));
-            body.classList.remove('flash');
-        }
+    muteBellBtn.onclick = function () {
+      isBellMuted = !isBellMuted;
+      this.classList.toggle('toggled', isBellMuted);
+      updateMix();
     };
-
-    muteAllBtn.onclick = () => {
-        isGlobalMuted = !isGlobalMuted;
-        muteAllBtn.textContent = isGlobalMuted ? '🔇' : '🔊';
+    toggleAnimBtn.onclick = function () {
+      isAnimDisabled = !isAnimDisabled;
+      this.classList.toggle('toggled', isAnimDisabled);
+      if (isAnimDisabled) {
+        clearTimeout(flashTimer);
+        body.classList.remove('flash');
+        syllables.forEach(s => s.classList.remove('active'));
+        lastActive = null;
+      }
     };
-
+    function toggleGlobalMute() {
+      isGlobalMuted = !isGlobalMuted;
+      muteAllBtn.textContent = isGlobalMuted ? '🔇' : '🔊';
+      updateMix();
+    }
+    muteAllBtn.onclick = toggleGlobalMute;
+    muteAllBtn.onkeydown = e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleGlobalMute(); }
+    };
     volumeSlider.oninput = () => {
-        if (isGlobalMuted && volumeSlider.value > 0) {
-            isGlobalMuted = false;
-            muteAllBtn.textContent = '🔊';
-        }
+      if (isGlobalMuted && volumeSlider.value > 0) {
+        isGlobalMuted = false;
+        muteAllBtn.textContent = '🔊';
+      }
+      updateMix();
     };
-
+  })();
   </script>
 </body>
 </html>
