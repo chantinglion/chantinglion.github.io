@@ -164,6 +164,9 @@
     const FLASH_MS = 80;
     const RAMP = 0.03;             // click-free gain ramp time
 
+    // Peak sum stays below 1.0 (0.22 + 0.05 + 0.07 + 0.45 = 0.79) -> no clipping
+    const SYLLABLE_FREQS = [220.00, 392.00, 261.63, 293.66, 261.63, 246.94];
+
     /* ---------------- DOM ---------------- */
     const syllables = document.querySelectorAll('.syllable');
     const playBtn = document.getElementById('playBtn');
@@ -186,8 +189,10 @@
     let isSyllablesMuted = false, isBellMuted = false, isAnimDisabled = false, isGlobalMuted = false;
     let isPlaying = false, isPaused = false;
 
-    let audioCtx = null, masterGain = null, limiter = null, syllableBus = null, bellBus = null;
-    let activeVoices = [];
+    let audioCtx = null, masterGain = null, syllableBus = null, bellBus = null;
+    let syllableEnv = null, bellEnv = null;
+    let osc1 = null, osc2 = null, osc3 = null, oscBell = null;
+    let suspendTimer = null;
 
     let nextNoteTime = 0, currentIndex = 0, currentDaimoku = 0, uiDaimokuCount = 0;
     let uiQueue = [], uiAnimFrame = null, lastActive = null, flashTimer = null;
@@ -228,28 +233,20 @@
       if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
     }
 
-    /* ---------------- AUDIO GRAPH ----------------
-       osc -> voice envelope -> syllableBus / bellBus -> masterGain -> limiter -> out
-       Buses allow instant, click-free mute/volume changes without
-       touching already scheduled notes.                              */
+    /* ---------------- STATIC AUDIO GRAPH ----------------
+       Built once, never mutated during playback -> eliminates
+       Android Firefox graph-churn clicks and GC hiccups.
+       osc1/2/3 -> subGains -> syllableEnv -> syllableBus \
+                                                           -> masterGain -> out
+       oscBell  -------------> bellEnv     -> bellBus     /  */
     function initAudio() {
       if (audioCtx) return;
       const Ctx = window.AudioContext || window.webkitAudioContext;
-      // 'playback' = larger hardware buffer => prevents underruns on Android
       audioCtx = new Ctx({ latencyHint: 'playback' });
-
-      // Gentle safety limiter (soft knee prevents Firefox Android clicks on peaks)
-      limiter = audioCtx.createDynamicsCompressor();
-      limiter.threshold.value = -1;
-      limiter.knee.value = 6;
-      limiter.ratio.value = 12;
-      limiter.attack.value = 0.005;
-      limiter.release.value = 0.15;
-      limiter.connect(audioCtx.destination);
 
       masterGain = audioCtx.createGain();
       masterGain.gain.value = isGlobalMuted ? 0 : volumeSlider.value / 100;
-      masterGain.connect(limiter);
+      masterGain.connect(audioCtx.destination);
 
       syllableBus = audioCtx.createGain();
       syllableBus.gain.value = isSyllablesMuted ? 0 : 1;
@@ -258,6 +255,37 @@
       bellBus = audioCtx.createGain();
       bellBus.gain.value = isBellMuted ? 0 : 1;
       bellBus.connect(masterGain);
+
+      syllableEnv = audioCtx.createGain();
+      syllableEnv.gain.value = 0;
+      syllableEnv.gain.setValueAtTime(0, 0);
+      syllableEnv.connect(syllableBus);
+
+      bellEnv = audioCtx.createGain();
+      bellEnv.gain.value = 0;
+      bellEnv.gain.setValueAtTime(0, 0);
+      bellEnv.connect(bellBus);
+
+      const makeStaticOsc = (type, freq, level, dest) => {
+        const osc = audioCtx.createOscillator();
+        osc.type = type;
+        osc.frequency.value = freq;
+        if (level !== null) {
+          const g = audioCtx.createGain();
+          g.gain.value = level;
+          osc.connect(g).connect(dest);
+        } else {
+          osc.connect(dest);
+        }
+        osc.start();
+        return osc;
+      };
+
+      const f0 = SYLLABLE_FREQS[0];
+      osc1 = makeStaticOsc('sine', f0, 0.22, syllableEnv);
+      osc2 = makeStaticOsc('sine', f0 * 2, 0.05, syllableEnv);
+      osc3 = makeStaticOsc('sine', f0 * 0.667, 0.07, syllableEnv);
+      oscBell = makeStaticOsc('triangle', 196, null, bellEnv);
 
       audioCtx.onstatechange = () => {
         if (isPlaying && audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
@@ -279,64 +307,47 @@
       rampParam(bellBus.gain, isBellMuted ? 0 : 1);
     }
 
-    /* Monotone, always-reaches-zero envelope: forces initial gain to 0
-       immediately so Firefox never leaks a 1-sample full-scale click. */
-    function makeVoice(type, freq, peak, bus, t0, dur, decayTo) {
-      const osc = audioCtx.createOscillator();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, t0);
+    function scheduleNote(index, durSec, t0) {
+      // 90% duty cycle leaves >= 12.5 ms silence even at 80 BPM
+      // so frequency switches happen strictly at gain = 0.
+      const dur = durSec * 0.90;
+      const f = SYLLABLE_FREQS[index];
+      const freqTime = Math.max(audioCtx.currentTime, t0 - 0.004);
 
-      const g = audioCtx.createGain();
-      const p = g.gain;
-      const attack = Math.min(0.012, dur * 0.2);
+      osc1.frequency.setValueAtTime(f, freqTime);
+      osc2.frequency.setValueAtTime(f * 2, freqTime);
+      osc3.frequency.setValueAtTime(f * 0.667, freqTime);
+
+      const attack = Math.min(0.015, dur * 0.2);
       const release = Math.min(0.05, dur * 0.4);
       const holdEnd = Math.max(t0 + attack, t0 + dur - release);
 
-      p.value = 0;
-      p.setValueAtTime(0, 0);
-      p.setValueAtTime(0, t0);
-      p.linearRampToValueAtTime(peak, t0 + attack);
-      if (typeof decayTo === 'number') p.linearRampToValueAtTime(peak * decayTo, holdEnd);
-      else p.setValueAtTime(peak, holdEnd);
-      p.linearRampToValueAtTime(0, t0 + dur);
+      const sp = syllableEnv.gain;
+      sp.setValueAtTime(0, t0);
+      sp.linearRampToValueAtTime(1, t0 + attack);
+      sp.setValueAtTime(1, holdEnd);
+      sp.linearRampToValueAtTime(0, t0 + dur);
 
-      osc.connect(g).connect(bus);
-      osc.start(t0);
-      osc.stop(t0 + dur + 0.06); // generous tail buffer for mobile audio blocks
-
-      const voice = { osc: osc, gain: g };
-      activeVoices.push(voice);
-      osc.onended = () => {
-        try { osc.disconnect(); g.disconnect(); } catch (e) {}
-        const i = activeVoices.indexOf(voice);
-        if (i > -1) activeVoices.splice(i, 1);
-      };
+      if (index === 1) {
+        const bp = bellEnv.gain;
+        bp.setValueAtTime(0, t0);
+        bp.linearRampToValueAtTime(0.45, t0 + attack);
+        bp.linearRampToValueAtTime(0.45 * 0.15, holdEnd);
+        bp.linearRampToValueAtTime(0, t0 + dur);
+      }
     }
 
-    // Peak sum stays below 1.0 (0.22 + 0.05 + 0.07 + 0.45) -> no clipping
-    const SYLLABLE_FREQS = [220.00, 392.00, 261.63, 293.66, 261.63, 246.94];
-
-    function scheduleNote(index, durSec, t0) {
-      const dur = durSec * 0.95;
-      const f = SYLLABLE_FREQS[index];
-      makeVoice('sine', f, 0.22, syllableBus, t0, dur);
-      makeVoice('sine', f * 2, 0.05, syllableBus, t0, dur);
-      makeVoice('sine', f * 0.667, 0.07, syllableBus, t0, dur);
-      if (index === 1) makeVoice('triangle', 196, 0.45, bellBus, t0, dur, 0.15);
-    }
-
-    function stopAllVoices() {
+    function silenceVoices() {
       if (!audioCtx) return;
       const t = audioCtx.currentTime;
-      activeVoices.slice().forEach(v => {
-        try {
-          const p = v.gain.gain;
-          if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t);
-          else if (p.webkitCancelAndHoldAtTime) p.webkitCancelAndHoldAtTime(t);
-          else { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); }
-          p.linearRampToValueAtTime(0, t + 0.02);   // fade instead of hard cut
-          v.osc.stop(t + 0.05);
-        } catch (e) {}
+      [syllableEnv.gain, bellEnv.gain].forEach(p => {
+        if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t);
+        else if (p.webkitCancelAndHoldAtTime) p.webkitCancelAndHoldAtTime(t);
+        else { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); }
+        p.linearRampToValueAtTime(0, t + 0.025);
+      });
+      [osc1, osc2, osc3].forEach(o => {
+        o.frequency.cancelScheduledValues(t + 0.03);
       });
     }
 
@@ -368,9 +379,7 @@
       if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
 
       const now = audioCtx.currentTime;
-      // If the clock was frozen (background tab, device sleep), resync instead of
-      // dumping a pile of overlapping notes (which sounded like crackling).
-      if (nextNoteTime < now + 0.02) nextNoteTime = now + 0.06;
+      if (nextNoteTime < now + 0.02) nextNoteTime = now + 0.08;
 
       let n = 0;
       while (nextNoteTime < now + SCHEDULE_AHEAD && n < MAX_NOTES_PER_TICK) {
@@ -396,7 +405,7 @@
       const audibleNow = audioCtx.currentTime - outputLatency();
 
       let due = null;
-      while (uiQueue.length && uiQueue[0].time <= audibleNow) due = uiQueue.shift(); // only latest
+      while (uiQueue.length && uiQueue[0].time <= audibleNow) due = uiQueue.shift();
 
       if (due) {
         if (!isAnimDisabled) {
@@ -428,6 +437,7 @@
 
     /* ---------------- TRANSPORT ---------------- */
     playBtn.onclick = async () => {
+      clearTimeout(suspendTimer);
       initAudio();
       if (audioCtx.state !== 'running') { try { await audioCtx.resume(); } catch (e) {} }
       if (isPlaying) return;
@@ -442,7 +452,7 @@
       updateMix();
 
       ctxPlayStart = audioCtx.currentTime;
-      nextNoteTime = audioCtx.currentTime + 0.12;   // small pre-roll
+      nextNoteTime = audioCtx.currentTime + 0.12;
 
       startSchedulerClock();
       scheduler();
@@ -459,10 +469,17 @@
       cancelAnimationFrame(uiAnimFrame); uiAnimFrame = null;
       clearInterval(stopwatchTimer); stopwatchTimer = null;
       clearTimeout(flashTimer);
-      stopAllVoices();
+      silenceVoices();
       uiQueue = [];
       body.classList.remove('flash');
       releaseWakeLock();
+
+      clearTimeout(suspendTimer);
+      suspendTimer = setTimeout(() => {
+        if (!isPlaying && audioCtx && audioCtx.state === 'running') {
+          audioCtx.suspend().catch(() => {});
+        }
+      }, 80);
     }
 
     pauseBtn.onclick = () => {
