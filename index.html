@@ -235,14 +235,15 @@
     function initAudio() {
       if (audioCtx) return;
       const Ctx = window.AudioContext || window.webkitAudioContext;
-      // 'playback' = larger hardware buffer => far fewer glitches than 'interactive'
+      // 'playback' = larger hardware buffer => prevents underruns on Android
       audioCtx = new Ctx({ latencyHint: 'playback' });
 
+      // Gentle safety limiter (soft knee prevents Firefox Android clicks on peaks)
       limiter = audioCtx.createDynamicsCompressor();
-      limiter.threshold.value = -3;
-      limiter.knee.value = 0;
-      limiter.ratio.value = 20;
-      limiter.attack.value = 0.003;
+      limiter.threshold.value = -1;
+      limiter.knee.value = 6;
+      limiter.ratio.value = 12;
+      limiter.attack.value = 0.005;
       limiter.release.value = 0.15;
       limiter.connect(audioCtx.destination);
 
@@ -278,8 +279,8 @@
       rampParam(bellBus.gain, isBellMuted ? 0 : 1);
     }
 
-    /* Monotone, always-reaches-zero envelope: no invalid exponential ramps,
-       no discontinuities => no clicks, even at extreme bpm or low volume. */
+    /* Monotone, always-reaches-zero envelope: forces initial gain to 0
+       immediately so Firefox never leaks a 1-sample full-scale click. */
     function makeVoice(type, freq, peak, bus, t0, dur, decayTo) {
       const osc = audioCtx.createOscillator();
       osc.type = type;
@@ -291,6 +292,8 @@
       const release = Math.min(0.05, dur * 0.4);
       const holdEnd = Math.max(t0 + attack, t0 + dur - release);
 
+      p.value = 0;
+      p.setValueAtTime(0, 0);
       p.setValueAtTime(0, t0);
       p.linearRampToValueAtTime(peak, t0 + attack);
       if (typeof decayTo === 'number') p.linearRampToValueAtTime(peak * decayTo, holdEnd);
@@ -299,11 +302,11 @@
 
       osc.connect(g).connect(bus);
       osc.start(t0);
-      osc.stop(t0 + dur + 0.01);
+      osc.stop(t0 + dur + 0.06); // generous tail buffer for mobile audio blocks
 
       const voice = { osc: osc, gain: g };
       activeVoices.push(voice);
-      osc.onended = () => {                     // prevents an ever-growing node graph
+      osc.onended = () => {
         try { osc.disconnect(); g.disconnect(); } catch (e) {}
         const i = activeVoices.indexOf(voice);
         if (i > -1) activeVoices.splice(i, 1);
@@ -332,7 +335,7 @@
           else if (p.webkitCancelAndHoldAtTime) p.webkitCancelAndHoldAtTime(t);
           else { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); }
           p.linearRampToValueAtTime(0, t + 0.02);   // fade instead of hard cut
-          v.osc.stop(t + 0.03);
+          v.osc.stop(t + 0.05);
         } catch (e) {}
       });
     }
@@ -401,7 +404,7 @@
           lastActive = syllables[due.index];
           lastActive.classList.add('active');
         }
-        if (due.count + 1 > uiDaimokuCount) {
+        if (due.count !== uiDaimokuCount) {
           uiDaimokuCount = due.count;
           daimokuDisplay.textContent = 'Daimoku: ' + uiDaimokuCount;
         }
